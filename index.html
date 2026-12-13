@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kütüphane Projesi — SQL Server Tablo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-[#FAF7F2] text-[#1E2421] min-h-screen p-4 md:p-8 font-sans">
+  <div class="max-w-5xl mx-auto">
+    <!-- Üst Başlık -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-2xl font-bold text-[#1E4D3B]">Kütüphane Kitap Listesi</h1>
+          <span id="durumRozeti" class="text-xs px-2.5 py-0.5 rounded-full bg-[#EAF2EE] text-[#1E4D3B] border border-[#C6DDD1]">
+            SQL Server Bağlanıyor...
+          </span>
+        </div>
+        <p class="text-sm text-[#575E5A]">SQL Server (KutuphaneYonetim) veritabanına bağlı canlı Excel tablosu</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input
+          id="aramaInput"
+          type="text"
+          placeholder="Kitap, yazar veya ISBN ara..."
+          class="px-3 py-2 text-sm bg-white border border-[#D5CBB8] rounded-md focus:outline-none focus:border-[#1E4D3B]"
+        />
+        <button
+          id="yenileBtn"
+          type="button"
+          class="px-3 py-2 text-sm bg-[#F5EFE6] hover:bg-[#E6DFD3] border border-[#D5CBB8] rounded-md transition"
+        >
+          Yenile
+        </button>
+      </div>
+    </header>
+
+    <!-- Hata Mesajı Kutusu -->
+    <div id="hataKutusu" class="hidden mb-4 px-4 py-2.5 text-sm bg-[#F7EAEA] text-[#7C2D2D] border border-[#E5C6C6] rounded-md"></div>
+
+    <!-- Değer Girme / Güncelleme Formu -->
+    <form id="kitapForm" class="bg-white border border-[#D5CBB8] rounded-lg p-4 mb-5 shadow-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div>
+          <label for="isbn" class="block text-xs font-semibold text-[#575E5A] mb-1">ISBN</label>
+          <input id="isbn" type="text" required placeholder="978605..." class="w-full px-3 py-2 text-sm border border-[#D5CBB8] rounded focus:outline-none focus:border-[#1E4D3B] disabled:bg-[#F5EFE6] disabled:text-[#7A817C]" />
+        </div>
+        <div class="lg:col-span-2">
+          <label for="kitapAdi" class="block text-xs font-semibold text-[#575E5A] mb-1">Kitap Adı</label>
+          <input id="kitapAdi" type="text" required placeholder="Örn: Algoritma ve Programlama" class="w-full px-3 py-2 text-sm border border-[#D5CBB8] rounded focus:outline-none focus:border-[#1E4D3B]" />
+        </div>
+        <div>
+          <label for="yazar" class="block text-xs font-semibold text-[#575E5A] mb-1">Yazar</label>
+          <input id="yazar" type="text" required placeholder="Ad Soyad" class="w-full px-3 py-2 text-sm border border-[#D5CBB8] rounded focus:outline-none focus:border-[#1E4D3B]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="sayfa" class="block text-xs font-semibold text-[#575E5A] mb-1">Sayfa</label>
+            <input id="sayfa" type="number" min="1" required placeholder="300" class="w-full px-2.5 py-2 text-sm border border-[#D5CBB8] rounded focus:outline-none focus:border-[#1E4D3B]" />
+          </div>
+          <div>
+            <label for="stok" class="block text-xs font-semibold text-[#575E5A] mb-1">Stok</label>
+            <input id="stok" type="number" min="0" required placeholder="5" class="w-full px-2.5 py-2 text-sm border border-[#D5CBB8] rounded focus:outline-none focus:border-[#1E4D3B]" />
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button
+            id="kaydetBtn"
+            type="submit"
+            class="flex-1 px-4 py-2 text-sm font-semibold text-white bg-[#1E4D3B] hover:bg-[#163B2D] rounded transition"
+          >
+            Ekle
+          </button>
+          <button
+            id="iptalBtn"
+            type="button"
+            class="hidden px-3 py-2 text-sm bg-[#F5EFE6] hover:bg-[#E6DFD3] border border-[#D5CBB8] rounded transition"
+          >
+            İptal
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Excel Benzeri Tablo -->
+    <div class="bg-white border border-[#D5CBB8] rounded-lg overflow-hidden shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left excel-table">
+          <thead class="bg-[#F5EFE6] text-[#1E2421] text-xs uppercase tracking-wide">
+            <tr>
+              <th class="w-12 text-center">#</th>
+              <th>ISBN</th>
+              <th>Kitap Adı</th>
+              <th>Yazar</th>
+              <th class="text-right">Sayfa</th>
+              <th class="text-right">Stok</th>
+              <th class="w-36 text-center">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="tabloGovde"></tbody>
+        </table>
+      </div>
+
+      <!-- Alt Özet Çubuğu -->
+      <div class="bg-[#F5EFE6] border-t border-[#D5CBB8] px-4 py-2.5 text-xs text-[#575E5A] flex justify-between">
+        <span id="toplamKayit">Toplam Kayıt: 0</span>
+        <span id="toplamStok">Toplam Stok: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
